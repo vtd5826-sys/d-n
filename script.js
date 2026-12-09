@@ -1,315 +1,287 @@
-const creatorView = document.getElementById("creatorView");
-const standaloneView = document.getElementById("standaloneView");
+const STORAGE_KEY = "tdz_isolated_links_v1";
+
+const creatorPage = document.getElementById("creatorPage");
+const openPage = document.getElementById("openPage");
 
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
-const fileBadge = document.getElementById("fileBadge");
+const fileTag = document.getElementById("fileTag");
 
-const targetInput = document.getElementById("targetInput");
-const titleInput = document.getElementById("titleInput");
-const subtextInput = document.getElementById("subtextInput");
-const platformSelect = document.getElementById("platformSelect");
-const socialInput = document.getElementById("socialInput");
-const thumbInput = document.getElementById("thumbInput");
-const chooseThumbBtn = document.getElementById("chooseThumbBtn");
-const thumbFileInput = document.getElementById("thumbFileInput");
-const generateBtn = document.getElementById("generateBtn");
+const targetLink = document.getElementById("targetLink");
+const mainText = document.getElementById("mainText");
+const smallText = document.getElementById("smallText");
+const platform = document.getElementById("platform");
+const socialLink = document.getElementById("socialLink");
+const thumbUrl = document.getElementById("thumbUrl");
+const pickThumb = document.getElementById("pickThumb");
+const thumbFile = document.getElementById("thumbFile");
+const createBtn = document.getElementById("createBtn");
 
-const previewImage = document.getElementById("previewImage");
-const previewEmpty = document.getElementById("previewEmpty");
-const previewTag = document.getElementById("previewTag");
-const previewPlatformLabel = document.getElementById("previewPlatformLabel");
-const previewHost = document.getElementById("previewHost");
-const previewTitleText = document.getElementById("previewTitleText");
-const previewSubtextText = document.getElementById("previewSubtextText");
+const prevImg = document.getElementById("prevImg");
+const prevEmpty = document.getElementById("prevEmpty");
+const prevBadge = document.getElementById("prevBadge");
+const prevPlatform = document.getElementById("prevPlatform");
+const prevHost = document.getElementById("prevHost");
+const prevTitle = document.getElementById("prevTitle");
+const prevSub = document.getElementById("prevSub");
 
-const outputBox = document.getElementById("outputBox");
-const outputLinkInput = document.getElementById("outputLinkInput");
+const createdBox = document.getElementById("createdBox");
+const newLinkField = document.getElementById("newLinkField");
 const copyBtn = document.getElementById("copyBtn");
-const openNewTabLink = document.getElementById("openNewTabLink");
-const newOneBtn = document.getElementById("newOneBtn");
+const openLinkBtn = document.getElementById("openLinkBtn");
+const resetBtn = document.getElementById("resetBtn");
 
-const standalonePlatform = document.getElementById("standalonePlatform");
-const backToCreatorLink = document.getElementById("backToCreatorLink");
-const standaloneImg = document.getElementById("standaloneImg");
-const standaloneNoImg = document.getElementById("standaloneNoImg");
-const standaloneTitle = document.getElementById("standaloneTitle");
-const standaloneSubtext = document.getElementById("standaloneSubtext");
-const taskTitle = document.getElementById("taskTitle");
-const taskDesc = document.getElementById("taskDesc");
-const taskExternalBtn = document.getElementById("taskExternalBtn");
-const statusText = document.getElementById("statusText");
-const countdownText = document.getElementById("countdownText");
-const claimTargetBtn = document.getElementById("claimTargetBtn");
+const openBadge = document.getElementById("openBadge");
+const homeLink = document.getElementById("homeLink");
+const openImg = document.getElementById("openImg");
+const openEmpty = document.getElementById("openEmpty");
+const openTitle = document.getElementById("openTitle");
+const openSub = document.getElementById("openSub");
+const stepLabel = document.getElementById("stepLabel");
+const socialGoBtn = document.getElementById("socialGoBtn");
+const stepState = document.getElementById("stepState");
+const countNum = document.getElementById("countNum");
+const finalGoBtn = document.getElementById("finalGoBtn");
 
-const toast = document.getElementById("toast");
+const msg = document.getElementById("msg");
 
-function notify(msg) {
-  toast.textContent = msg;
-  toast.classList.remove("hidden");
-  clearTimeout(notify._timer);
-  notify._timer = setTimeout(() => toast.classList.add("hidden"), 2200);
+function toast(text) {
+  msg.textContent = text;
+  msg.classList.remove("hidden");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => msg.classList.add("hidden"), 2000);
 }
 
-function formatSize(bytes) {
-  if (!bytes) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
-}
-
-function getHost(url) {
+function readDb() {
   try {
-    return new URL(url).hostname.replace(/^www\./, "");
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
   } catch {
-    return platformSelect.value === "youtube" ? "youtube.com" : "tiktok.com";
+    return {};
   }
 }
 
-function makeSlug(len = 10) {
-  const pool = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  const bytes = new Uint8Array(len);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => pool[b % pool.length]).join("");
+function writeDb(db) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
-function encodePayload(obj) {
-  const jsonStr = JSON.stringify(obj);
-  const utf8Bytes = new TextEncoder().encode(jsonStr);
-  let binary = "";
-  utf8Bytes.forEach((b) => {
-    binary += String.fromCharCode(b);
-  });
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function newId(len = 8) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const buf = new Uint8Array(len);
+  crypto.getRandomValues(buf);
+  return Array.from(buf, (n) => chars[n % chars.length]).join("");
 }
 
-function decodePayload(token) {
+function hostOf(raw) {
   try {
-    const padded = token.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(token.length / 4) * 4, "=");
-    const binary = atob(padded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return new URL(raw).hostname.replace(/^www\./, "");
   } catch {
-    return null;
+    return platform.value === "youtube" ? "youtube.com" : "tiktok.com";
   }
 }
 
-function applyFile(file) {
-  if (!file) return;
-  targetInput.value = URL.createObjectURL(file);
-  if (!titleInput.value.trim()) titleInput.value = file.name;
-  if (!subtextInput.value.trim()) {
-    subtextInput.value = `${file.name} (${formatSize(file.size)})`;
-  }
-  fileBadge.textContent = `${file.name} • ${formatSize(file.size)}`;
-  fileBadge.classList.remove("hidden");
-  updatePreview();
-  notify("Đã nhận tệp");
+function basePath() {
+  return `${window.location.origin}${window.location.pathname}`;
 }
 
-function updatePreview() {
-  const isYT = platformSelect.value === "youtube";
-  previewTag.textContent = isYT ? "YOUTUBE" : "TIKTOK";
-  previewTag.className = `pill ${isYT ? "youtube" : "tiktok"}`;
-  previewPlatformLabel.textContent = isYT ? "YouTube / Video YouTube" : "TikTok / Video TikTok";
-  previewHost.textContent = getHost(socialInput.value.trim());
-  previewTitleText.textContent = titleInput.value.trim() || "Text chính";
-  previewSubtextText.textContent = subtextInput.value.trim() || "Text nhỏ";
+function renderPreview() {
+  const isYT = platform.value === "youtube";
+  prevBadge.textContent = isYT ? "YOUTUBE" : "TIKTOK";
+  prevBadge.className = `badge ${isYT ? "yt" : "tt"}`;
+  prevPlatform.textContent = isYT ? "YouTube / Video YouTube" : "TikTok / Video TikTok";
+  prevHost.textContent = hostOf(socialLink.value.trim());
+  prevTitle.textContent = mainText.value.trim() || "Text chính";
+  prevSub.textContent = smallText.value.trim() || "Text nhỏ";
 
-  const imgSrc = thumbInput.value.trim();
-  if (imgSrc) {
-    previewImage.src = imgSrc;
-    previewImage.classList.remove("hidden");
-    previewEmpty.classList.add("hidden");
+  const src = thumbUrl.value.trim();
+  if (src) {
+    prevImg.src = src;
+    prevImg.classList.remove("hidden");
+    prevEmpty.classList.add("hidden");
   } else {
-    previewImage.src = "";
-    previewImage.classList.add("hidden");
-    previewEmpty.classList.remove("hidden");
+    prevImg.src = "";
+    prevImg.classList.add("hidden");
+    prevEmpty.classList.remove("hidden");
   }
 }
 
-["dragenter", "dragover"].forEach((ev) => {
-  dropZone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropZone.classList.add("dragover");
+function acceptFile(file) {
+  if (!file) return;
+  targetLink.value = URL.createObjectURL(file);
+  if (!mainText.value.trim()) mainText.value = file.name;
+  if (!smallText.value.trim()) smallText.value = `Tệp: ${file.name}`;
+  fileTag.textContent = file.name;
+  fileTag.classList.remove("hidden");
+  renderPreview();
+  toast("Đã nhận tệp");
+}
+
+["dragenter", "dragover"].forEach((e) => {
+  dropZone.addEventListener(e, (ev) => {
+    ev.preventDefault();
+    dropZone.classList.add("over");
   });
 });
 
-["dragleave", "drop"].forEach((ev) => {
-  dropZone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropZone.classList.remove("dragover");
+["dragleave", "drop"].forEach((e) => {
+  dropZone.addEventListener(e, (ev) => {
+    ev.preventDefault();
+    dropZone.classList.remove("over");
   });
 });
 
-dropZone.addEventListener("drop", (e) => {
-  const files = e.dataTransfer?.files;
-  if (files && files.length > 0) {
-    applyFile(files[0]);
-    return;
-  }
-  const uri = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");
-  if (uri) {
-    targetInput.value = uri.trim();
-    updatePreview();
-    notify("Đã nhận liên kết");
+dropZone.addEventListener("drop", (ev) => {
+  const f = ev.dataTransfer?.files?.[0];
+  if (f) return acceptFile(f);
+  const u = ev.dataTransfer?.getData("text/uri-list") || ev.dataTransfer?.getData("text/plain");
+  if (u) {
+    targetLink.value = u.trim();
+    renderPreview();
+    toast("Đã nhận link");
   }
 });
 
 dropZone.addEventListener("click", () => fileInput.click());
-dropZone.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
+dropZone.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" || ev.key === " ") {
+    ev.preventDefault();
     fileInput.click();
   }
 });
-
-fileInput.addEventListener("change", (e) => {
-  if (e.target.files?.[0]) applyFile(e.target.files[0]);
+fileInput.addEventListener("change", (ev) => {
+  if (ev.target.files?.[0]) acceptFile(ev.target.files[0]);
 });
 
-chooseThumbBtn.addEventListener("click", () => thumbFileInput.click());
-thumbFileInput.addEventListener("change", (e) => {
-  const f = e.target.files?.[0];
+pickThumb.addEventListener("click", () => thumbFile.click());
+thumbFile.addEventListener("change", (ev) => {
+  const f = ev.target.files?.[0];
   if (!f) return;
   const reader = new FileReader();
   reader.onload = () => {
-    thumbInput.value = String(reader.result || "");
-    updatePreview();
+    thumbUrl.value = String(reader.result || "");
+    renderPreview();
   };
   reader.readAsDataURL(f);
 });
 
-previewImage.addEventListener("error", () => {
-  previewImage.classList.add("hidden");
-  previewEmpty.classList.remove("hidden");
+prevImg.addEventListener("error", () => {
+  prevImg.classList.add("hidden");
+  prevEmpty.classList.remove("hidden");
 });
 
-[titleInput, subtextInput, platformSelect, socialInput, thumbInput].forEach((el) => {
-  el.addEventListener("input", updatePreview);
-  el.addEventListener("change", updatePreview);
+[mainText, smallText, platform, socialLink, thumbUrl].forEach((el) => {
+  el.addEventListener("input", renderPreview);
+  el.addEventListener("change", renderPreview);
 });
 
-generateBtn.addEventListener("click", () => {
-  const target = targetInput.value.trim();
+createBtn.addEventListener("click", () => {
+  const target = targetLink.value.trim();
   if (!target) {
-    notify("Hãy ném tệp hoặc nhập link đích");
-    targetInput.focus();
+    toast("Hãy ném tệp hoặc nhập link đích");
+    targetLink.focus();
     return;
   }
 
-  const platform = platformSelect.value;
-  const payload = {
-    id: makeSlug(10),
+  const id = newId(8);
+  const db = readDb();
+  db[id] = {
     target,
-    title: titleInput.value.trim() || "Liên kết đích",
-    subtext: subtextInput.value.trim() || "Hoàn tất bước xem để mở link",
-    platform,
-    social: socialInput.value.trim() || (platform === "youtube" ? "https://youtube.com" : "https://tiktok.com"),
-    thumb: thumbInput.value.trim()
+    title: mainText.value.trim() || "Liên kết đích",
+    sub: smallText.value.trim() || "",
+    platform: platform.value,
+    social: socialLink.value.trim() || (platform.value === "youtube" ? "https://youtube.com" : "https://tiktok.com"),
+    thumb: thumbUrl.value.trim()
   };
+  writeDb(db);
 
-  const encoded = encodePayload(payload);
-  const baseUrl = `${window.location.origin}${window.location.pathname}`;
-  const distinctUrl = `${baseUrl}?l=${payload.id}&d=${encoded}`;
-
-  outputLinkInput.value = distinctUrl;
-  openNewTabLink.href = distinctUrl;
-  outputBox.classList.remove("hidden");
-  notify("Đã tạo đường link mới riêng biệt");
+  const link = `${basePath()}?go=${id}`;
+  newLinkField.value = link;
+  openLinkBtn.href = link;
+  createdBox.classList.remove("hidden");
+  toast("Đã tạo link mới");
 });
 
 copyBtn.addEventListener("click", async () => {
-  if (!outputLinkInput.value) return;
+  if (!newLinkField.value) return;
   try {
-    await navigator.clipboard.writeText(outputLinkInput.value);
+    await navigator.clipboard.writeText(newLinkField.value);
   } catch {
-    outputLinkInput.select();
+    newLinkField.select();
     document.execCommand("copy");
   }
-  notify("Đã copy đường link");
+  toast("Đã copy link");
 });
 
-newOneBtn.addEventListener("click", () => {
-  outputBox.classList.add("hidden");
-  outputLinkInput.value = "";
+resetBtn.addEventListener("click", () => {
+  createdBox.classList.add("hidden");
+  newLinkField.value = "";
   fileInput.value = "";
-  fileBadge.classList.add("hidden");
-  targetInput.value = "";
-  titleInput.value = "";
-  subtextInput.value = "";
-  thumbInput.value = "";
-  updatePreview();
+  fileTag.classList.add("hidden");
+  targetLink.value = "";
+  mainText.value = "";
+  smallText.value = "";
+  thumbUrl.value = "";
+  renderPreview();
 });
 
-function initStandalonePage(data) {
-  creatorView.classList.add("hidden");
-  standaloneView.classList.remove("hidden");
-  backToCreatorLink.href = `${window.location.origin}${window.location.pathname}`;
+function mountOpenPage(item) {
+  creatorPage.classList.add("hidden");
+  openPage.classList.remove("hidden");
+  homeLink.href = basePath();
 
-  const isYT = data.platform === "youtube";
-  standalonePlatform.textContent = isYT ? "YOUTUBE" : "TIKTOK";
-  standalonePlatform.className = `pill ${isYT ? "youtube" : "tiktok"}`;
-  standaloneTitle.textContent = data.title || "Liên kết đích";
-  standaloneSubtext.textContent = data.subtext || "";
-  document.title = `${data.title || "Mở khóa link"} — Link Studio`;
+  const isYT = item.platform === "youtube";
+  openBadge.textContent = isYT ? "YOUTUBE" : "TIKTOK";
+  openBadge.className = `badge ${isYT ? "yt" : "tt"}`;
+  openTitle.textContent = item.title;
+  openSub.textContent = item.sub;
 
-  if (data.thumb) {
-    standaloneImg.src = data.thumb;
-    standaloneImg.classList.remove("hidden");
-    standaloneNoImg.classList.add("hidden");
+  if (item.thumb) {
+    openImg.src = item.thumb;
+    openImg.classList.remove("hidden");
+    openEmpty.classList.add("hidden");
   } else {
-    standaloneImg.classList.add("hidden");
-    standaloneNoImg.classList.remove("hidden");
+    openImg.classList.add("hidden");
+    openEmpty.classList.remove("hidden");
   }
 
-  taskTitle.textContent = isYT ? "Mở YouTube / Video YouTube" : "Mở TikTok / Video TikTok";
-  taskDesc.textContent = `Bấm nút Mở ngay để sang ${isYT ? "YouTube" : "TikTok"}, rồi quay lại trang này.`;
-  taskExternalBtn.href = data.social;
+  stepLabel.textContent = isYT ? "Mở YouTube / Video YouTube" : "Mở TikTok / Video TikTok";
+  socialGoBtn.href = item.social;
 
   let started = false;
-  let timer = null;
-
-  taskExternalBtn.addEventListener("click", () => {
+  socialGoBtn.addEventListener("click", () => {
     if (started) return;
     started = true;
-    let left = 5;
-    statusText.textContent = "Đang đếm ngược mở khóa link đích...";
-    countdownText.textContent = `${left}s`;
+    let sec = 5;
+    stepState.textContent = "Đang đếm ngược...";
+    countNum.textContent = `${sec}s`;
 
-    timer = setInterval(() => {
-      left -= 1;
-      if (left > 0) {
-        countdownText.textContent = `${left}s`;
+    const iv = setInterval(() => {
+      sec -= 1;
+      if (sec > 0) {
+        countNum.textContent = `${sec}s`;
       } else {
-        clearInterval(timer);
-        countdownText.textContent = "SẴN SÀNG";
-        countdownText.classList.add("done");
-        statusText.textContent = "Đã mở khóa liên kết đích";
-        claimTargetBtn.disabled = false;
-        claimTargetBtn.textContent = "Mở Link Đích";
+        clearInterval(iv);
+        countNum.textContent = "XONG";
+        stepState.textContent = "Đã mở khóa";
+        finalGoBtn.disabled = false;
       }
     }, 1000);
   });
 
-  claimTargetBtn.addEventListener("click", () => {
-    if (claimTargetBtn.disabled) return;
-    window.location.href = data.target;
+  finalGoBtn.addEventListener("click", () => {
+    if (!finalGoBtn.disabled) {
+      window.location.href = item.target;
+    }
   });
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  const params = new URLSearchParams(window.location.search);
-  const rawData = params.get("d");
-  if (rawData) {
-    const parsed = decodePayload(rawData);
-    if (parsed && parsed.target) {
-      initStandalonePage(parsed);
+  const goId = new URLSearchParams(window.location.search).get("go");
+  if (goId) {
+    const db = readDb();
+    if (db[goId]) {
+      mountOpenPage(db[goId]);
       return;
     }
   }
-  updatePreview();
+  renderPreview();
 });
