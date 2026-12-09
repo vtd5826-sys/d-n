@@ -1,151 +1,161 @@
+const creatorView = document.getElementById("creatorView");
+const standaloneView = document.getElementById("standaloneView");
+
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
-const fileInfo = document.getElementById("fileInfo");
+const fileBadge = document.getElementById("fileBadge");
 
-const targetUrlInput = document.getElementById("targetUrl");
+const targetInput = document.getElementById("targetInput");
 const titleInput = document.getElementById("titleInput");
 const subtextInput = document.getElementById("subtextInput");
-const socialTypeSelect = document.getElementById("socialType");
-const socialUrlInput = document.getElementById("socialUrl");
+const platformSelect = document.getElementById("platformSelect");
+const socialInput = document.getElementById("socialInput");
 const thumbInput = document.getElementById("thumbInput");
-const pickThumbBtn = document.getElementById("pickThumbBtn");
+const chooseThumbBtn = document.getElementById("chooseThumbBtn");
 const thumbFileInput = document.getElementById("thumbFileInput");
-const createLinkBtn = document.getElementById("createLinkBtn");
+const generateBtn = document.getElementById("generateBtn");
 
-const previewImg = document.getElementById("previewImg");
-const previewPlaceholder = document.getElementById("previewPlaceholder");
-const platformBadge = document.getElementById("platformBadge");
-const previewPlatformText = document.getElementById("previewPlatformText");
-const previewDomain = document.getElementById("previewDomain");
-const previewTitle = document.getElementById("previewTitle");
-const previewSubtext = document.getElementById("previewSubtext");
+const previewImage = document.getElementById("previewImage");
+const previewEmpty = document.getElementById("previewEmpty");
+const previewTag = document.getElementById("previewTag");
+const previewPlatformLabel = document.getElementById("previewPlatformLabel");
+const previewHost = document.getElementById("previewHost");
+const previewTitleText = document.getElementById("previewTitleText");
+const previewSubtextText = document.getElementById("previewSubtextText");
 
-const resultBox = document.getElementById("resultBox");
-const generatedLinkInput = document.getElementById("generatedLinkInput");
-const copyLinkBtn = document.getElementById("copyLinkBtn");
-const openGateBtn = document.getElementById("openGateBtn");
-const resetBtn = document.getElementById("resetBtn");
+const outputBox = document.getElementById("outputBox");
+const outputLinkInput = document.getElementById("outputLinkInput");
+const copyBtn = document.getElementById("copyBtn");
+const openNewTabLink = document.getElementById("openNewTabLink");
+const newOneBtn = document.getElementById("newOneBtn");
 
-const gateModal = document.getElementById("gateModal");
-const closeGateBtn = document.getElementById("closeGateBtn");
-const gateThumb = document.getElementById("gateThumb");
-const gateThumbFallback = document.getElementById("gateThumbFallback");
-const gatePlatformTag = document.getElementById("gatePlatformTag");
-const gateTitle = document.getElementById("gateTitle");
-const gateSubtext = document.getElementById("gateSubtext");
-const stepActionTitle = document.getElementById("stepActionTitle");
-const stepActionSub = document.getElementById("stepActionSub");
-const socialActionLink = document.getElementById("socialActionLink");
-const timerStatus = document.getElementById("timerStatus");
-const timerBadge = document.getElementById("timerBadge");
-const unlockTargetBtn = document.getElementById("unlockTargetBtn");
+const standalonePlatform = document.getElementById("standalonePlatform");
+const backToCreatorLink = document.getElementById("backToCreatorLink");
+const standaloneImg = document.getElementById("standaloneImg");
+const standaloneNoImg = document.getElementById("standaloneNoImg");
+const standaloneTitle = document.getElementById("standaloneTitle");
+const standaloneSubtext = document.getElementById("standaloneSubtext");
+const taskTitle = document.getElementById("taskTitle");
+const taskDesc = document.getElementById("taskDesc");
+const taskExternalBtn = document.getElementById("taskExternalBtn");
+const statusText = document.getElementById("statusText");
+const countdownText = document.getElementById("countdownText");
+const claimTargetBtn = document.getElementById("claimTargetBtn");
 
 const toast = document.getElementById("toast");
 
-const generatedStore = new Map();
-let currentPayload = null;
-let countdownInterval = null;
-let stepOneDone = false;
-
-function showToast(msg) {
+function notify(msg) {
   toast.textContent = msg;
   toast.classList.remove("hidden");
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toast.classList.add("hidden"), 2400);
+  clearTimeout(notify._timer);
+  notify._timer = setTimeout(() => toast.classList.add("hidden"), 2200);
 }
 
-function formatBytes(bytes) {
+function formatSize(bytes) {
   if (!bytes) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
-  const idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / Math.pow(1024, idx)).toFixed(1)} ${units[idx]}`;
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
-function extractDomain(urlStr) {
+function getHost(url) {
   try {
-    const parsed = new URL(urlStr);
-    return parsed.hostname.replace(/^www\./, "");
+    return new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return socialTypeSelect.value === "youtube" ? "youtube.com" : "tiktok.com";
+    return platformSelect.value === "youtube" ? "youtube.com" : "tiktok.com";
   }
 }
 
-function generateRandomCode(length = 8) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  const arr = new Uint8Array(length);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (b) => chars[b % chars.length]).join("");
+function makeSlug(len = 10) {
+  const pool = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const bytes = new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => pool[b % pool.length]).join("");
 }
 
-function handleIncomingFile(file) {
+function encodePayload(obj) {
+  const jsonStr = JSON.stringify(obj);
+  const utf8Bytes = new TextEncoder().encode(jsonStr);
+  let binary = "";
+  utf8Bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodePayload(token) {
+  try {
+    const padded = token.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(token.length / 4) * 4, "=");
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+function applyFile(file) {
   if (!file) return;
-  const blobUrl = URL.createObjectURL(file);
-  targetUrlInput.value = blobUrl;
-
-  if (!titleInput.value.trim()) {
-    titleInput.value = file.name;
-  }
+  targetInput.value = URL.createObjectURL(file);
+  if (!titleInput.value.trim()) titleInput.value = file.name;
   if (!subtextInput.value.trim()) {
-    subtextInput.value = `Tệp ${file.name} (${formatBytes(file.size)}) — Mở TikTok/YouTube để lấy link.`;
+    subtextInput.value = `${file.name} (${formatSize(file.size)})`;
   }
-
-  fileInfo.textContent = `✓ ${file.name} (${formatBytes(file.size)})`;
-  fileInfo.classList.remove("hidden");
-  syncPreview();
-  showToast(`Đã nhận tệp: ${file.name}`);
+  fileBadge.textContent = `${file.name} • ${formatSize(file.size)}`;
+  fileBadge.classList.remove("hidden");
+  updatePreview();
+  notify("Đã nhận tệp");
 }
 
-function syncPreview() {
-  const isYT = socialTypeSelect.value === "youtube";
-  const titleVal = titleInput.value.trim() || "Text chính sẽ hiển thị tại đây";
-  const subtextVal = subtextInput.value.trim() || "Text nhỏ mô tả chi tiết cho người bấm vào link.";
-  const thumbVal = thumbInput.value.trim();
-  const socialVal = socialUrlInput.value.trim();
+function updatePreview() {
+  const isYT = platformSelect.value === "youtube";
+  previewTag.textContent = isYT ? "YOUTUBE" : "TIKTOK";
+  previewTag.className = `pill ${isYT ? "youtube" : "tiktok"}`;
+  previewPlatformLabel.textContent = isYT ? "YouTube / Video YouTube" : "TikTok / Video TikTok";
+  previewHost.textContent = getHost(socialInput.value.trim());
+  previewTitleText.textContent = titleInput.value.trim() || "Text chính";
+  previewSubtextText.textContent = subtextInput.value.trim() || "Text nhỏ";
 
-  platformBadge.textContent = isYT ? "YOUTUBE" : "TIKTOK";
-  platformBadge.className = `platform-pill ${isYT ? "youtube" : "tiktok"}`;
-  previewPlatformText.textContent = isYT ? "YouTube / Video YouTube" : "TikTok / Video TikTok";
-  previewDomain.textContent = extractDomain(socialVal);
-  previewTitle.textContent = titleVal;
-  previewSubtext.textContent = subtextVal;
-
-  if (thumbVal) {
-    previewImg.src = thumbVal;
-    previewImg.classList.remove("hidden");
-    previewPlaceholder.classList.add("hidden");
+  const imgSrc = thumbInput.value.trim();
+  if (imgSrc) {
+    previewImage.src = imgSrc;
+    previewImage.classList.remove("hidden");
+    previewEmpty.classList.add("hidden");
   } else {
-    previewImg.src = "";
-    previewImg.classList.add("hidden");
-    previewPlaceholder.classList.remove("hidden");
+    previewImage.src = "";
+    previewImage.classList.add("hidden");
+    previewEmpty.classList.remove("hidden");
   }
 }
 
-// Kéo thả tệp vào dropZone
-["dragenter", "dragover"].forEach((evt) => {
-  dropZone.addEventListener(evt, (e) => {
+["dragenter", "dragover"].forEach((ev) => {
+  dropZone.addEventListener(ev, (e) => {
     e.preventDefault();
-    dropZone.classList.add("drag-over");
+    dropZone.classList.add("dragover");
   });
 });
 
-["dragleave", "drop"].forEach((evt) => {
-  dropZone.addEventListener(evt, (e) => {
+["dragleave", "drop"].forEach((ev) => {
+  dropZone.addEventListener(ev, (e) => {
     e.preventDefault();
-    dropZone.classList.remove("drag-over");
+    dropZone.classList.remove("dragover");
   });
 });
 
 dropZone.addEventListener("drop", (e) => {
-  const dt = e.dataTransfer;
-  if (dt && dt.files && dt.files.length > 0) {
-    handleIncomingFile(dt.files[0]);
+  const files = e.dataTransfer?.files;
+  if (files && files.length > 0) {
+    applyFile(files[0]);
     return;
   }
-  const droppedText = dt?.getData("text/uri-list") || dt?.getData("text/plain");
-  if (droppedText) {
-    targetUrlInput.value = droppedText.trim();
-    syncPreview();
-    showToast("Đã nhận link thả vào vùng tệp");
+  const uri = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");
+  if (uri) {
+    targetInput.value = uri.trim();
+    updatePreview();
+    notify("Đã nhận liên kết");
   }
 });
 
@@ -158,176 +168,148 @@ dropZone.addEventListener("keydown", (e) => {
 });
 
 fileInput.addEventListener("change", (e) => {
-  if (e.target.files?.[0]) {
-    handleIncomingFile(e.target.files[0]);
-  }
+  if (e.target.files?.[0]) applyFile(e.target.files[0]);
 });
 
-// Chọn ảnh xem trước từ máy
-pickThumbBtn.addEventListener("click", () => thumbFileInput.click());
+chooseThumbBtn.addEventListener("click", () => thumbFileInput.click());
 thumbFileInput.addEventListener("change", (e) => {
-  const imgFile = e.target.files?.[0];
-  if (!imgFile) return;
+  const f = e.target.files?.[0];
+  if (!f) return;
   const reader = new FileReader();
   reader.onload = () => {
     thumbInput.value = String(reader.result || "");
-    syncPreview();
+    updatePreview();
   };
-  reader.readAsDataURL(imgFile);
+  reader.readAsDataURL(f);
 });
 
-previewImg.addEventListener("error", () => {
-  previewImg.classList.add("hidden");
-  previewPlaceholder.classList.remove("hidden");
+previewImage.addEventListener("error", () => {
+  previewImage.classList.add("hidden");
+  previewEmpty.classList.remove("hidden");
 });
 
-[titleInput, subtextInput, socialTypeSelect, socialUrlInput, thumbInput].forEach((el) => {
-  el.addEventListener("input", syncPreview);
-  el.addEventListener("change", syncPreview);
+[titleInput, subtextInput, platformSelect, socialInput, thumbInput].forEach((el) => {
+  el.addEventListener("input", updatePreview);
+  el.addEventListener("change", updatePreview);
 });
 
-// Tạo link mới hoàn toàn
-createLinkBtn.addEventListener("click", () => {
-  const target = targetUrlInput.value.trim();
+generateBtn.addEventListener("click", () => {
+  const target = targetInput.value.trim();
   if (!target) {
-    showToast("Hãy ném tệp hoặc nhập link đích trước!");
-    targetUrlInput.focus();
+    notify("Hãy ném tệp hoặc nhập link đích");
+    targetInput.focus();
     return;
   }
 
-  const code = generateRandomCode(9);
+  const platform = platformSelect.value;
   const payload = {
-    code,
-    targetUrl: target,
-    title: titleInput.value.trim() || "Liên kết đã mở khóa",
-    subtext: subtextInput.value.trim() || "Xem video/kênh để nhận liên kết đích",
-    socialType: socialTypeSelect.value,
-    socialUrl: socialUrlInput.value.trim() || (socialTypeSelect.value === "youtube" ? "https://youtube.com" : "https://tiktok.com"),
+    id: makeSlug(10),
+    target,
+    title: titleInput.value.trim() || "Liên kết đích",
+    subtext: subtextInput.value.trim() || "Hoàn tất bước xem để mở link",
+    platform,
+    social: socialInput.value.trim() || (platform === "youtube" ? "https://youtube.com" : "https://tiktok.com"),
     thumb: thumbInput.value.trim()
   };
 
-  generatedStore.set(code, payload);
-  currentPayload = payload;
+  const encoded = encodePayload(payload);
+  const baseUrl = `${window.location.origin}${window.location.pathname}`;
+  const distinctUrl = `${baseUrl}?l=${payload.id}&d=${encoded}`;
 
-  const baseHref = window.location.href.split("#")[0].split("?")[0];
-  const newLink = `${baseHref}?s=${code}#gate`;
-  generatedLinkInput.value = newLink;
-  resultBox.classList.remove("hidden");
-  showToast(`Đã tạo link mới: ${code}`);
+  outputLinkInput.value = distinctUrl;
+  openNewTabLink.href = distinctUrl;
+  outputBox.classList.remove("hidden");
+  notify("Đã tạo đường link mới riêng biệt");
 });
 
-copyLinkBtn.addEventListener("click", async () => {
-  if (!generatedLinkInput.value) return;
+copyBtn.addEventListener("click", async () => {
+  if (!outputLinkInput.value) return;
   try {
-    await navigator.clipboard.writeText(generatedLinkInput.value);
-    showToast("Đã copy link mới");
+    await navigator.clipboard.writeText(outputLinkInput.value);
   } catch {
-    generatedLinkInput.select();
+    outputLinkInput.select();
     document.execCommand("copy");
-    showToast("Đã copy link mới");
   }
+  notify("Đã copy đường link");
 });
 
-// Mở luồng Gate giống Link4Sub
-function startCountdown() {
-  clearInterval(countdownInterval);
-  let seconds = 5;
-  timerBadge.classList.remove("ready");
-  timerBadge.textContent = `${seconds}s`;
-  timerStatus.textContent = `Đang mở khóa link đích sau ${seconds} giây...`;
-  unlockTargetBtn.disabled = true;
-  unlockTargetBtn.textContent = `Vui lòng đợi (${seconds}s)`;
-
-  countdownInterval = setInterval(() => {
-    seconds -= 1;
-    if (seconds > 0) {
-      timerBadge.textContent = `${seconds}s`;
-      timerStatus.textContent = `Đang mở khóa link đích sau ${seconds} giây...`;
-      unlockTargetBtn.textContent = `Vui lòng đợi (${seconds}s)`;
-    } else {
-      clearInterval(countdownInterval);
-      timerBadge.textContent = "MỞ KHÓA";
-      timerBadge.classList.add("ready");
-      timerStatus.textContent = "Đã hoàn tất! Bạn có thể lấy link đích ngay.";
-      unlockTargetBtn.disabled = false;
-      unlockTargetBtn.textContent = "Lấy Link Đích Ngay";
-    }
-  }, 1000);
-}
-
-function openGate(data) {
-  if (!data) return;
-  currentPayload = data;
-  stepOneDone = false;
-  clearInterval(countdownInterval);
-
-  const isYT = data.socialType === "youtube";
-  gatePlatformTag.textContent = isYT ? "YOUTUBE" : "TIKTOK";
-  gateTitle.textContent = data.title;
-  gateSubtext.textContent = data.subtext;
-
-  if (data.thumb) {
-    gateThumb.src = data.thumb;
-    gateThumb.classList.remove("hidden");
-    gateThumbFallback.classList.add("hidden");
-  } else {
-    gateThumb.src = "";
-    gateThumb.classList.add("hidden");
-    gateThumbFallback.classList.remove("hidden");
-  }
-
-  stepActionTitle.textContent = isYT ? "Mở / Xem YouTube" : "Mở / Xem TikTok";
-  stepActionSub.textContent = `Bấm mở link ${isYT ? "YouTube" : "TikTok"}, sau đó quay lại trang này`;
-  socialActionLink.href = data.socialUrl;
-
-  timerBadge.textContent = "CHỜ BƯỚC 1";
-  timerBadge.classList.remove("ready");
-  timerStatus.textContent = "Hoàn tất bước 1 để bắt đầu đếm ngược mở khóa";
-  unlockTargetBtn.disabled = true;
-  unlockTargetBtn.textContent = "Lấy Link Đích (Đang khóa)";
-
-  gateModal.classList.remove("hidden");
-}
-
-socialActionLink.addEventListener("click", () => {
-  if (!stepOneDone) {
-    stepOneDone = true;
-    startCountdown();
-  }
-});
-
-unlockTargetBtn.addEventListener("click", () => {
-  if (!currentPayload || unlockTargetBtn.disabled) return;
-  window.open(currentPayload.targetUrl, "_blank", "noopener,noreferrer");
-});
-
-openGateBtn.addEventListener("click", () => {
-  if (currentPayload) openGate(currentPayload);
-});
-
-closeGateBtn.addEventListener("click", () => {
-  clearInterval(countdownInterval);
-  gateModal.classList.add("hidden");
-});
-
-resetBtn.addEventListener("click", () => {
-  resultBox.classList.add("hidden");
-  generatedLinkInput.value = "";
+newOneBtn.addEventListener("click", () => {
+  outputBox.classList.add("hidden");
+  outputLinkInput.value = "";
   fileInput.value = "";
-  fileInfo.classList.add("hidden");
-  targetUrlInput.value = "";
+  fileBadge.classList.add("hidden");
+  targetInput.value = "";
   titleInput.value = "";
   subtextInput.value = "";
   thumbInput.value = "";
-  syncPreview();
+  updatePreview();
 });
 
-// Tự mở Gate nếu mở trực tiếp link có ?s=CODE
-window.addEventListener("DOMContentLoaded", () => {
-  syncPreview();
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get("s");
-  if (code && generatedStore.has(code)) {
-    openGate(generatedStore.get(code));
+function initStandalonePage(data) {
+  creatorView.classList.add("hidden");
+  standaloneView.classList.remove("hidden");
+  backToCreatorLink.href = `${window.location.origin}${window.location.pathname}`;
+
+  const isYT = data.platform === "youtube";
+  standalonePlatform.textContent = isYT ? "YOUTUBE" : "TIKTOK";
+  standalonePlatform.className = `pill ${isYT ? "youtube" : "tiktok"}`;
+  standaloneTitle.textContent = data.title || "Liên kết đích";
+  standaloneSubtext.textContent = data.subtext || "";
+  document.title = `${data.title || "Mở khóa link"} — Link Studio`;
+
+  if (data.thumb) {
+    standaloneImg.src = data.thumb;
+    standaloneImg.classList.remove("hidden");
+    standaloneNoImg.classList.add("hidden");
+  } else {
+    standaloneImg.classList.add("hidden");
+    standaloneNoImg.classList.remove("hidden");
   }
+
+  taskTitle.textContent = isYT ? "Mở YouTube / Video YouTube" : "Mở TikTok / Video TikTok";
+  taskDesc.textContent = `Bấm nút Mở ngay để sang ${isYT ? "YouTube" : "TikTok"}, rồi quay lại trang này.`;
+  taskExternalBtn.href = data.social;
+
+  let started = false;
+  let timer = null;
+
+  taskExternalBtn.addEventListener("click", () => {
+    if (started) return;
+    started = true;
+    let left = 5;
+    statusText.textContent = "Đang đếm ngược mở khóa link đích...";
+    countdownText.textContent = `${left}s`;
+
+    timer = setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        countdownText.textContent = `${left}s`;
+      } else {
+        clearInterval(timer);
+        countdownText.textContent = "SẴN SÀNG";
+        countdownText.classList.add("done");
+        statusText.textContent = "Đã mở khóa liên kết đích";
+        claimTargetBtn.disabled = false;
+        claimTargetBtn.textContent = "Mở Link Đích";
+      }
+    }, 1000);
+  });
+
+  claimTargetBtn.addEventListener("click", () => {
+    if (claimTargetBtn.disabled) return;
+    window.location.href = data.target;
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  const rawData = params.get("d");
+  if (rawData) {
+    const parsed = decodePayload(rawData);
+    if (parsed && parsed.target) {
+      initStandalonePage(parsed);
+      return;
+    }
+  }
+  updatePreview();
 });
