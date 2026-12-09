@@ -3,154 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Link Studio — Tạo Link Riêng Biệt</title>
+  <title>Tạo Link Mới</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="bg-grid"></div>
-  <div class="bg-glow glow-a"></div>
-  <div class="bg-glow glow-b"></div>
+  <!-- TRANG 1: TẠO LINK -->
+  <main id="creatorPage" class="wrap">
+    <h1>Tạo Link Mới</h1>
+    <p class="sub">Ném tệp hoặc dán link vào, thêm text, ảnh xem trước TikTok / YouTube rồi bấm tạo link.</p>
 
-  <!-- CHẾ ĐỘ 1: TRANG TẠO LINK -->
-  <main id="creatorView" class="container">
-    <header class="header">
-      <span class="tag">LINK GENERATOR</span>
-      <h1>Tạo Đường Link Mới Riêng Biệt</h1>
-      <p>Ném tệp hoặc nhập link đích, thêm text chính, text nhỏ và ảnh xem trước TikTok / YouTube.</p>
-    </header>
-
-    <div class="grid">
-      <section class="card">
-        <div id="dropZone" class="drop-zone" tabindex="0">
+    <div class="layout">
+      <section class="box">
+        <div id="dropZone" class="drop" tabindex="0">
           <input type="file" id="fileInput" hidden />
-          <div class="drop-icon">⇪</div>
           <div class="drop-title">Ném tệp vào đây</div>
-          <div class="drop-desc">Chỉ cần cho tệp hay gì đó vào là được (hoặc bấm để chọn tệp)</div>
-          <div id="fileBadge" class="file-badge hidden"></div>
+          <div class="drop-sub">Chỉ cần cho tệp hay gì đó vào là được (hoặc bấm để chọn tệp)</div>
+          <div id="fileTag" class="file-tag hidden"></div>
         </div>
 
         <div class="field">
-          <label for="targetInput">Link đích hoặc tệp</label>
-          <input type="text" id="targetInput" placeholder="https://example.com/dich-den" />
+          <label for="targetLink">Link đích / tệp</label>
+          <input type="text" id="targetLink" placeholder="https://..." />
         </div>
 
         <div class="field">
-          <label for="titleInput">Text chính</label>
-          <input type="text" id="titleInput" placeholder="Nhập tiêu đề chính..." />
+          <label for="mainText">Text chính</label>
+          <input type="text" id="mainText" placeholder="Tiêu đề hiển thị..." />
         </div>
 
         <div class="field">
-          <label for="subtextInput">Text nhỏ</label>
-          <input type="text" id="subtextInput" placeholder="Nhập mô tả nhỏ bên dưới..." />
+          <label for="smallText">Text nhỏ</label>
+          <input type="text" id="smallText" placeholder="Mô tả nhỏ bên dưới..." />
         </div>
 
-        <div class="row-2">
+        <div class="row">
           <div class="field">
-            <label for="platformSelect">Nền tảng</label>
-            <select id="platformSelect">
+            <label for="platform">Nền tảng</label>
+            <select id="platform">
               <option value="tiktok">TikTok / Video TikTok</option>
               <option value="youtube">YouTube / Video YouTube</option>
             </select>
           </div>
 
           <div class="field">
-            <label for="socialInput">Link TikTok / YouTube</label>
-            <input type="text" id="socialInput" placeholder="https://www.tiktok.com/@..." />
+            <label for="socialLink">Link TikTok / YouTube</label>
+            <input type="text" id="socialLink" placeholder="https://www.tiktok.com/@..." />
           </div>
         </div>
 
         <div class="field">
-          <label for="thumbInput">Ảnh xem trước (URL hoặc file ảnh)</label>
-          <div class="inline-group">
-            <input type="text" id="thumbInput" placeholder="Dán link ảnh hoặc chọn ảnh..." />
-            <button type="button" id="chooseThumbBtn" class="btn-outline">Chọn ảnh</button>
-            <input type="file" id="thumbFileInput" accept="image/*" hidden />
+          <label for="thumbUrl">Ảnh xem trước</label>
+          <div class="inline">
+            <input type="text" id="thumbUrl" placeholder="Dán link ảnh hoặc chọn ảnh..." />
+            <button type="button" id="pickThumb" class="btn-sub">Chọn ảnh</button>
+            <input type="file" id="thumbFile" accept="image/*" hidden />
           </div>
         </div>
 
-        <button type="button" id="generateBtn" class="btn-main">Tạo Link Mới</button>
+        <button type="button" id="createBtn" class="btn-go">Tạo Link Mới</button>
       </section>
 
-      <section class="card">
-        <div class="section-title">XEM TRƯỚC</div>
+      <section class="box">
+        <div class="label-top">XEM TRƯỚC</div>
 
-        <article class="preview-box">
-          <div class="preview-media">
-            <img id="previewImage" src="" alt="Ảnh xem trước" class="hidden" />
-            <div id="previewEmpty" class="preview-empty">
-              <span id="previewTag" class="pill tiktok">TIKTOK</span>
-              <span>Ảnh xem trước TikTok / YouTube</span>
+        <div class="card">
+          <div class="media">
+            <img id="prevImg" src="" alt="" class="hidden" />
+            <div id="prevEmpty" class="empty">
+              <span id="prevBadge" class="badge tt">TIKTOK</span>
+              <span>Ảnh xem trước</span>
             </div>
           </div>
-          <div class="preview-content">
-            <div class="preview-meta">
-              <span id="previewPlatformLabel">TikTok / Video TikTok</span>
-              <span id="previewHost">tiktok.com</span>
+          <div class="card-body">
+            <div class="meta">
+              <span id="prevPlatform">TikTok / Video TikTok</span>
+              <span id="prevHost">tiktok.com</span>
             </div>
-            <h2 id="previewTitleText">Text chính</h2>
-            <p id="previewSubtextText">Text nhỏ</p>
+            <h2 id="prevTitle">Text chính</h2>
+            <p id="prevSub">Text nhỏ</p>
           </div>
-        </article>
+        </div>
 
-        <div id="outputBox" class="output-box hidden">
-          <div class="output-label">ĐƯỜNG LINK MỚI ĐÃ TẠO</div>
-          <div class="inline-group">
-            <input type="text" id="outputLinkInput" readonly />
-            <button type="button" id="copyBtn" class="btn-outline">Copy</button>
+        <div id="createdBox" class="created hidden">
+          <div class="label-top">LINK MỚI TÁCH RIÊNG</div>
+          <div class="inline">
+            <input type="text" id="newLinkField" readonly />
+            <button type="button" id="copyBtn" class="btn-sub">Copy</button>
           </div>
-          <div class="output-actions">
-            <a id="openNewTabLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-link">
-              Mở Đường Link Này Ở Tab Mới
-            </a>
-            <button type="button" id="newOneBtn" class="btn-ghost">Tạo Link Khác</button>
+          <div class="actions">
+            <a id="openLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-open">Mở Link Mới</a>
+            <button type="button" id="resetBtn" class="btn-sub">Tạo Lại</button>
           </div>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- CHẾ ĐỘ 2: TRANG RIÊNG KHI MỞ ĐƯỜNG LINK MỚI -->
-  <main id="standaloneView" class="container narrow hidden">
-    <div class="standalone-card">
-      <div class="standalone-top">
-        <span id="standalonePlatform" class="pill tiktok">TIKTOK</span>
-        <a id="backToCreatorLink" href="./" class="back-link">← Trang tạo link</a>
+  <!-- TRANG 2: TRANG RIÊNG KHI MỞ LINK MỚI -->
+  <main id="openPage" class="wrap narrow hidden">
+    <div class="box">
+      <div class="open-top">
+        <span id="openBadge" class="badge tt">TIKTOK</span>
+        <a id="homeLink" href="./" class="back">Tạo link mới</a>
       </div>
 
-      <div class="standalone-media">
-        <img id="standaloneImg" src="" alt="Ảnh xem trước" class="hidden" />
-        <div id="standaloneNoImg" class="preview-empty">
-          <span>Không có ảnh xem trước</span>
-        </div>
+      <div class="media rounded">
+        <img id="openImg" src="" alt="" class="hidden" />
+        <div id="openEmpty" class="empty"><span>Không có ảnh</span></div>
       </div>
 
-      <h1 id="standaloneTitle" class="standalone-title">Tiêu đề</h1>
-      <p id="standaloneSubtext" class="standalone-subtext">Mô tả nhỏ</p>
+      <h1 id="openTitle" class="open-title">Tiêu đề</h1>
+      <p id="openSub" class="open-sub">Mô tả nhỏ</p>
 
-      <div class="task-box">
-        <div class="task-row">
+      <div class="step-box">
+        <div class="step-row">
           <div>
-            <strong id="taskTitle">Mở TikTok / Video TikTok</strong>
-            <div id="taskDesc" class="muted-sm">Bấm mở kênh hoặc video, sau đó quay lại đây.</div>
+            <strong id="stepLabel">Mở TikTok</strong>
+            <div class="muted">Bấm mở trước rồi quay lại trang này</div>
           </div>
-          <a id="taskExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-task">
-            Mở ngay
-          </a>
+          <a id="socialGoBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-step">Mở ngay</a>
         </div>
-
-        <div class="task-status">
-          <span id="statusText">Chưa mở liên kết nền tảng</span>
-          <span id="countdownText" class="countdown">---</span>
+        <div class="step-foot">
+          <span id="stepState">Chưa mở</span>
+          <span id="countNum">--</span>
         </div>
       </div>
 
-      <button type="button" id="claimTargetBtn" class="btn-main" disabled>
-        Mở Link Đích (Đang khóa)
-      </button>
+      <button type="button" id="finalGoBtn" class="btn-go" disabled>Lấy Link Đích</button>
     </div>
   </main>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="msg" class="msg hidden"></div>
   <script src="script.js"></script>
 </body>
 </html>
